@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Wi-Fi Coverage · Room 1027</title>
+<style>
+  :root{
+    --bg:#0a0d14; --panel:#12161f; --panel2:#171c28; --line:#252b3a;
+    --txt:#e6e9f0; --dim:#8b93a7; --accent:#4ade80;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);
+    font:14px/1.45 -apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    overflow:hidden}
+  #view{position:fixed;inset:0}
+  canvas{display:block}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{position:fixed;top:0;left:0;right:0;height:52px;display:flex;
+    align-items:center;gap:12px;padding:0 18px;z-index:10;
+    background:linear-gradient(180deg,rgba(10,13,20,.94),rgba(10,13,20,0));
+    pointer-events:none}
+  .topbar > *{pointer-events:auto}
+  .brand{letter-spacing:.2px;white-space:nowrap}
+  .brand b{font-weight:600}
+  .brand span{color:var(--dim);font-weight:400;margin-left:8px;font-size:12px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid #3a2f18;
+    background:#241d0e;color:#eab308;margin-left:2px;white-space:nowrap}
+  .spacer{flex:1}
+  .hint{color:var(--dim);font-size:12px;white-space:nowrap}
+  .langSeg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;
+    background:rgba(23,28,40,.9)}
+  .langSeg button{appearance:none;border:0;background:transparent;color:var(--dim);
+    padding:5px 11px;font-size:12px;cursor:pointer;transition:.15s;font-family:inherit}
+  .langSeg button + button{border-left:1px solid var(--line)}
+  .langSeg button:hover{color:var(--txt);background:#1c2231}
+  .langSeg button.on{background:#233149;color:#cfe2ff;font-weight:600}
+  .topLink{font-size:11.5px;color:#b9f6cf;text-decoration:none;border:1px solid #2f7f4a;
+    background:#16311f;border-radius:8px;padding:5px 9px;white-space:nowrap;transition:.15s}
+  .topLink:hover{background:#1b3d26;border-color:#3f9a5e}
+
+  /* ---------- 左侧面板 ---------- */
+  .panel{position:fixed;left:16px;top:64px;width:258px;z-index:9;
+    background:rgba(18,22,31,.92);border:1px solid var(--line);border-radius:14px;
+    padding:10px 12px;backdrop-filter:blur(14px);max-height:calc(100vh - 102px);
+    overflow:auto}
+  .panel h3{margin:0 0 8px;font-size:11px;letter-spacing:.14em;color:var(--dim);
+    text-transform:uppercase;font-weight:600}
+  .group{margin-bottom:7px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg.four{grid-template-columns:repeat(4,1fr)}
+  .seg.six{grid-template-columns:repeat(3,1fr)}
+  button.b{appearance:none;border:1px solid var(--line);background:var(--panel2);
+    color:var(--txt);border-radius:9px;padding:8px 6px;font-size:12.5px;
+    cursor:pointer;transition:.16s;line-height:1.2}
+  button.b:hover{border-color:#39415a;background:#1c2231}
+  button.b.on{background:#16311f;border-color:#2f7f4a;color:#b9f6cf}
+  button.b small{display:block;color:var(--dim);font-size:10px;margin-top:2px}
+  button.b.on small{color:#7fcf9b}
+  .row{display:flex;align-items:center;justify-content:space-between;
+    padding:5px 2px;font-size:12.5px;color:var(--txt)}
+  .switch{width:38px;height:21px;border-radius:999px;background:#2a3040;
+    border:1px solid var(--line);position:relative;cursor:pointer;transition:.18s;flex:none}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;
+    border-radius:50%;background:#8b93a7;transition:.18s}
+  .switch.on{background:#17361f;border-color:#2f7f4a}
+  .switch.on::after{left:19px;background:var(--accent)}
+
+  /* ---------- 测点 ---------- */
+  .hint2{color:var(--dim);font-size:11px;margin:3px 0 1px;line-height:1.3}
+  .plist{margin-top:6px;max-height:234px;overflow:auto;display:flex;
+    flex-direction:column;gap:3px}
+  .plist .empty{color:var(--dim);font-size:11.5px;padding:4px 2px}
+  .pt{display:flex;align-items:center;gap:6px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:11px}
+  .pt .n{color:#9cc4ff;font-weight:600;width:26px;flex:none}
+  .pt .f{color:#6f7c93;font-size:10.5px;flex:none}
+  .pt .d{color:var(--dim);flex:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pt input{width:50px;background:#0d1119;border:1px solid var(--line);color:var(--txt);
+    border-radius:6px;padding:3px 4px;font-size:11.5px;text-align:right;appearance:textfield}
+  .pt input::-webkit-outer-spin-button,.pt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .pt .x{appearance:none;border:0;background:none;color:var(--dim);cursor:pointer;
+    padding:0 2px;font-size:13px;line-height:1}
+  .pt .x:hover{color:#ef6f3a}
+  .pt.sel{border-color:#3a5a86;background:#16202f}
+  .pt .v{color:#a9b6cc;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pt.fail{border-color:#6d3420}
+  .pt.fail .v{color:#ffc2a8}
+  .pedit{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);width:330px;
+    z-index:12;border:1px solid #2b3550;background:rgba(15,20,30,.96);border-radius:12px;
+    padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
+  .pedit[hidden]{display:none}
+  .pedit .h{font-size:11px;color:#9cc4ff;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pedit .g{font-size:10.5px;color:var(--dim);margin:-4px 0 6px;letter-spacing:.02em}
+  .pedit label{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);margin:4px 0}
+  .pedit label span{width:38px;flex:none}
+  .pedit label input{flex:1;min-width:0;background:#0d1119;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:4px 6px;font-size:12px;text-align:right;appearance:textfield}
+  .pedit label input::-webkit-outer-spin-button,.pedit label input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .pedit label em{font-style:normal;width:38px;flex:none;text-align:right}
+  .pacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .pacts.one{grid-template-columns:1fr}
+  .pacts.three{grid-template-columns:auto 1fr 1fr}
+  .pacts.three .b{padding:6px 6px;font-size:12px}
+  .mlink{display:block;margin-top:7px;text-align:center;font-size:11.5px;
+    color:#b9f6cf;text-decoration:none;border:1px solid #2f7f4a;background:#16311f;
+    border-radius:8px;padding:6px 8px;transition:.15s}
+  .mlink:hover{background:#1b3d26;border-color:#3f9a5e}
+  .mlink[hidden]{display:none}
+
+  /* ---------- 图例 ---------- */
+  .legend{position:fixed;right:18px;bottom:18px;z-index:9;width:214px;
+    background:rgba(18,22,31,.92);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;backdrop-filter:blur(14px)}
+  .legend .bar{height:10px;border-radius:6px;margin:8px 0 4px;
+    background:linear-gradient(90deg,#d9263f,#ef6f3a,#f2d84b,#37b26d,#1f9d55)}
+  .legend .ticks{display:flex;justify-content:space-between;font-size:10.5px;
+    color:var(--dim)}
+  .legend .t{font-size:11px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+
+  /* ---------- tooltip ---------- */
+  #tip{position:fixed;pointer-events:none;z-index:20;padding:7px 10px;border-radius:8px;
+    background:rgba(8,10,16,.94);border:1px solid var(--line);font-size:12px;
+    color:var(--txt);opacity:0;transform:translateY(4px);transition:.12s;
+    white-space:nowrap}
+  #tip b{font-weight:600}
+
+  /* ---------- 底部状态 ---------- */
+  .status{position:fixed;left:300px;bottom:16px;z-index:9;font-size:11.5px;
+    color:var(--dim);display:flex;gap:14px}
+  .status i{font-style:normal}
+  .status b{color:var(--txt);font-weight:600}
+  @media (max-width:820px){
+    .panel{width:222px;left:10px;top:58px;padding:10px;max-height:calc(100vh - 118px)}
+    .brand span{display:none}
+    .hint{display:none}
+    .status{left:244px;bottom:8px;flex-wrap:wrap;gap:8px;font-size:10.5px;
+      max-width:calc(100% - 260px)}
+    .legend{right:10px;bottom:10px;width:150px}
+    .pedit{width:300px;bottom:44px}
+  }
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div class="topbar">
+  <div class="brand"><b data-i18n="brand">3D Wi-Fi 覆盖</b><span data-i18n="sub">天线朝向 × 跨越钢筋混凝土楼板</span></div>
+  <div class="badge" id="dataBadge">示意数据 · 模型预测</div>
+  <div class="spacer"></div>
+  <div class="hint" data-i18n="hint">拖动旋转 · 滚轮缩放 · 右键平移 · 悬停立柱看数值</div>
+  <a class="topLink" id="topMeasure" href="measure.html" target="_blank"
+     rel="noopener" data-i18n="measureSite">测量网站 ↗</a>
+  <div class="langSeg" id="langSeg" role="group" aria-label="Language">
+    <button type="button" data-lang="zh" class="on">中文</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="group">
+    <h3 data-i18n="band">频段</h3>
+    <div class="seg" id="bandSeg">
+      <button class="b on" data-band="2.4G">2.4 GHz</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3 data-i18n="metric">指标</h3>
+    <div class="seg three" id="metricSeg">
+      <button class="b on" data-metric="rssi">RSSI</button>
+      <button class="b" data-metric="snr">SNR</button>
+      <button class="b" data-metric="tcp">TCP</button>
+    </div>
+    <div class="hint2" data-i18n="metricHint">热力图、信号柱和色标一起切换</div>
+  </div>
+
+  <div class="group">
+    <h3 data-i18n="cond">天线朝向</h3>
+    <div class="seg six" id="condSeg">
+      <button class="b on" data-cond="VV">VV<small data-i18n="cVV">双竖直</small></button>
+      <button class="b" data-cond="V45">V45<small data-i18n="cV45">竖+45°</small></button>
+      <button class="b" data-cond="VH">VH<small data-i18n="cVH">竖+水平</small></button>
+      <button class="b" data-cond="45/45">45/45<small data-i18n="c4545">双45°</small></button>
+      <button class="b" data-cond="45/H">45/H<small data-i18n="c45H">45°+水平</small></button>
+      <button class="b" data-cond="HH">HH<small data-i18n="cHH">双水平</small></button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3 data-i18n="floor">楼层</h3>
+    <div class="seg three" id="floorSeg">
+      <button class="b on" data-floor="both" data-i18n="both">两层</button>
+      <button class="b" data-floor="1">1F</button>
+      <button class="b" data-floor="2">2F</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3 data-i18n="survey">测点</h3>
+    <div class="row"><span data-i18n="surveyMode">测点模式</span><div class="switch" id="swSurvey"></div></div>
+    <div class="seg" id="placeSeg" style="margin-top:6px">
+      <button class="b on" data-place="2">2F</button>
+      <button class="b" data-place="1">1F</button>
+    </div>
+    <div class="seg" id="roomSeg" style="margin-top:6px">
+      <button class="b on" data-room="main" data-i18n="roomMain">主房间</button>
+      <button class="b" data-room="mirror" data-i18n="roomMirror">另一间</button>
+    </div>
+    <div class="hint2" id="surveyHint" data-i18n="surveyHint">打开后点地面放点</div>
+    <div class="plist" id="ptList"></div>
+    <div class="pacts three">
+      <button class="b" id="btnPlan" title="Reload grid points A1–D2">A1–D2</button>
+      <button class="b" id="btnExport" data-i18n="exportCsv">导出 CSV</button>
+      <button class="b" id="btnClear" data-i18n="clear">清空</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3 data-i18n="display">显示</h3>
+    <div class="row"><span data-i18n="bars">3D 信号柱</span><div class="switch on" id="swBars"></div></div>
+    <div class="row"><span data-i18n="heat">地面热力</span><div class="switch on" id="swFloor"></div></div>
+    <div class="row"><span data-i18n="walls">墙体</span><div class="switch on" id="swWalls"></div></div>
+    <div class="row"><span data-i18n="spin">自动旋转</span><div class="switch on" id="swSpin"></div></div>
+    <div class="row"><span data-i18n="demo">自动演示朝向</span><div class="switch" id="swDemo"></div></div>
+    <div class="row"><span data-i18n="labels">文字标签</span><div class="switch on" id="swLabels"></div></div>
+  </div>
+
+  <div class="group" style="margin-bottom:0">
+    <h3 data-i18n="view">视角</h3>
+    <div class="seg three">
+      <button class="b" data-view="iso" data-i18n="iso">等轴</button>
+      <button class="b" data-view="front" data-i18n="front">正面</button>
+      <button class="b" data-view="top" data-i18n="top">俯视</button>
+    </div>
+  </div>
+</div>
+
+<div class="pedit" id="ptEdit" hidden>
+      <div class="h" id="edHead">#1</div>
+      <div class="g" id="edGrid"></div>
+      <label><span>RSSI</span><input id="edRssi" type="number" step="0.5" max="0" placeholder="-50"><em>dBm</em></label>
+      <label><span>SNR</span><input id="edSnr" type="number" step="0.5" ><em>dB</em></label>
+      <label><span>TCP</span><input id="edMbps" type="number" step="1" ><em>Mbps</em></label>
+      <div class="pacts">
+        <button class="b" id="edDone" data-i18n="done">完成</button>
+        <button class="b" id="edDel" data-i18n="del">删除</button>
+      </div>
+      <a class="mlink" id="edMeasure" href="measure.html" target="_blank"
+         rel="noopener" data-i18n="measureLink">打开测量网站测这个点 ↗</a>
+    </div>
+
+<div class="legend">
+  <div class="t" id="lgTitle">RSSI · dBm</div>
+  <div class="bar"></div>
+  <div class="ticks" id="lgTicks"><span>−85</span><span>−75</span><span>−65</span><span>−55</span><span>−40</span></div>
+  <div class="ticks" style="margin-top:6px">
+    <span data-i18n="lg1">不可用</span><span data-i18n="lg2">边缘</span>
+    <span data-i18n="lg3">可用</span><span data-i18n="lg4">良好</span><span data-i18n="lg5">极佳</span>
+  </div>
+</div>
+
+<div class="status">
+  <span><i data-i18n="stPts">测点</i> <b id="stPoints">—</b></span>
+  <span><i data-i18n="st1">1F 均值</i> <b id="st1">—</b></span>
+  <span><i data-i18n="st2">2F 均值</i> <b id="st2">—</b></span>
+  <span><i data-i18n="stDrop">跨层衰减</i> <b id="stDrop">—</b></span>
+</div>
+
+<div id="tip"></div>
+<div id="syncDebug" hidden></div>
+
+<script>
+// 本地 file://、localhost、以及 GitHub Pages 都直接用仓库里的 three；
+// 只有走公网隧道时才从 unpkg 加载（隧道传 600 KB 大文件会很慢），
+// CDN 失败时下面的兜底会再试一次本地文件。
+(function () {
+  var local = location.protocol === "file:" ||
+    /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ||
+    /\.github\.io$/.test(location.hostname);
+  var base = local ? "" : "https://unpkg.com/three@0.147.0/";
+  document.write('<script src="' + (local ? "three.min.js" : base + "build/three.min.js") + '"><\/script>');
+  document.write('<script src="' + (local ? "OrbitControls.js" : base + "examples/js/controls/OrbitControls.js") + '"><\/script>');
+})();
+</script>
+<script>
+if (!window.THREE) document.write('<script src="three.min.js"><\/script>');
+if (window.THREE && !THREE.OrbitControls) document.write('<script src="OrbitControls.js"><\/script>');
+</script>
+<script src="i18n.js?v=22"></script>
+<script src="plan.js"></script>
+<script src="survey_plan.js?v=3"></script>
+<script src="data/measurements.js"></script>
+<script src="data/survey.js"></script>
+<script src="scene.js?v=27"></script>
+</body>
+</html>
