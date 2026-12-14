@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Room 1027 · 距离实验（额外测量）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#080c13; --panel:#0f1622; --line:#22304a; --txt:#dce9ff; --dim:#8fa7c9;
+    --dim2:#5f6b82; --green:#7ee0a3; --blue:#6ea8fe; --orange:#ffb35c;
+    --red:#ef6f3a; --yellow:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  body{padding:22px 20px 60px;max-width:1220px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:23px;letter-spacing:.3px}
+  h1 b{color:var(--green)}
+  .sub{margin:0 0 16px;color:var(--dim);font-size:12.5px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{appearance:none;cursor:pointer;border:1px solid var(--line);background:#0d1420;
+    color:var(--dim);border-radius:11px;padding:10px 18px;font:600 13px inherit;
+    font-family:inherit}
+  .tab.on{background:linear-gradient(180deg,#1d4d2d,#16311f);border-color:#2f7f4a;color:#b9f6cf}
+  .card{background:linear-gradient(180deg,var(--panel),#0c121c);border:1px solid var(--line);
+    border-radius:15px;padding:16px 16px 12px;margin-bottom:16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:10.5px;color:var(--dim2)}
+  .fld input{background:#0a111a;border:1px solid var(--line);color:var(--txt);
+    border-radius:9px;padding:7px 10px;font:13px inherit;font-family:inherit;width:110px}
+  .fld input:focus{outline:none;border-color:#3a6f8f}
+  .btn{appearance:none;cursor:pointer;border:1px solid #2f7f4a;
+    background:linear-gradient(180deg,#1d4d2d,#16311f);color:#b9f6cf;border-radius:9px;
+    padding:8px 15px;font-size:12px;font-family:inherit;font-weight:600}
+  .btn:hover{filter:brightness(1.12)}
+  .btn.ghost{border-color:var(--line);background:#0d1420;color:var(--dim);font-weight:500}
+  .btn:disabled{opacity:.45;cursor:default;filter:none}
+  .btn.sm{padding:5px 10px;font-size:11px;border-radius:7px}
+  .status{margin-left:auto;font-size:11.5px;color:var(--dim);display:flex;gap:6px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:#6f7c93;display:inline-block}
+  .dot.ok{background:var(--green);box-shadow:0 0 8px rgba(126,224,163,.6)}
+  .dot.bad{background:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 7px;text-align:right;border-bottom:1px solid #16202f}
+  th{color:var(--dim2);font-weight:500;font-size:10.5px}
+  th:first-child,td:first-child{text-align:left}
+  td input{width:78px;background:#0a111a;border:1px solid var(--line);color:var(--txt);
+    border-radius:7px;padding:4px 7px;font:12px inherit;font-family:inherit;text-align:right}
+  td input:focus{outline:none;border-color:#3a6f8f}
+  td input.bad{border-color:#6d3420;color:#ffc2a8}
+  tr.done td:first-child{color:var(--green)}
+  .charts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media(max-width:900px){.charts{grid-template-columns:1fr}}
+  .cbox{background:#0a111a;border:1px solid #1a2434;border-radius:11px;padding:8px 7px 2px}
+  .ctitle{font-size:12px;font-weight:600;margin:0 4px 2px}
+  .ctitle span{color:var(--dim2);font-weight:400;font-size:10.5px}
+  .cwrap{position:relative}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .axis text{fill:#6f7c93;font-size:10px}
+  .axis line{stroke:#223047}
+  .grid line{stroke:#182233}
+  .glabel{fill:#8fa7c9;font-size:10.5px}
+  .tip{position:absolute;pointer-events:none;background:#060b12;border:1px solid #2b3d57;
+    border-radius:8px;padding:5px 8px;font-size:11px;opacity:0;transform:translate(-50%,-135%);
+    transition:opacity .1s;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+  .tip b{color:var(--green)}
+  .note{color:var(--dim2);font-size:11.2px;line-height:1.7;margin-top:10px}
+  .note code{color:#9cc4ff;background:#111826;padding:1px 5px;border-radius:5px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;
+    border:1px solid #2b3d57;color:var(--dim);margin-left:8px;vertical-align:2px}
+  .pill.ok{color:#b9f6cf;border-color:#2f7f4a;background:#16311f}
+  .pill.warn{color:#ffd7a8;border-color:#6d5420;background:#241d0e}
+  .prog{height:4px;background:#131c2a;border-radius:9px;overflow:hidden;margin:10px 0 4px;display:none}
+  .prog.on{display:block}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f7f4a,#7ee0a3);transition:width .3s}
+  .pgtext{font-size:11px;color:var(--dim);margin-bottom:6px;display:none}
+  .pgtext.on{display:block}
+</style>
+</head>
+<body>
+<h1>Room 1027 · <b>距离实验</b> <span class="pill" id="svcPill">检查服务…</span></h1>
+<p class="sub">额外测量用：选好距离 → 点「自动测」→ 三张图实时更新。2.4 GHz，路由器固定在 2F。</p>
+
+<div class="tabs">
+  <button class="tab on" data-tab="direct">① 直距：路由器 → 电脑</button>
+  <button class="tab" data-tab="wall">② 穿墙：路由器离墙固定</button>
+</div>
+
+<section class="card">
+  <div class="row">
+    <div class="fld" id="d1Wrap" style="display:none">
+      <label>路由器 → 墙 d₁ (m)</label>
+      <input type="number" id="wallD1" value="1.0" min="0.1" max="5" step="0.1">
+    </div>
+    <button class="btn" id="btnAll">全部自动测量</button>
+    <button class="btn ghost" id="btnStop" disabled>停止</button>
+    <button class="btn ghost" id="btnAdd">加一行</button>
+    <button class="btn ghost" id="btnModel">模型曲线：开</button>
+    <div class="status"><i class="dot" id="svcDot"></i><span id="svcText">—</span></div>
+  </div>
+  <div class="prog" id="prog"><i></i></div>
+  <div class="pgtext" id="pgtext"></div>
+
+  <table id="tbl">
+    <thead><tr id="thead"></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="row" style="margin-top:12px">
+    <button class="btn ghost" id="btnSave">保存到项目</button>
+    <button class="btn ghost" id="btnCsv">导出 CSV</button>
+    <label class="btn ghost" style="cursor:pointer;font-weight:500">
+      导入 CSV
+      <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+    </label>
+    <button class="btn ghost" id="btnClear">清空这一组</button>
+  </div>
+
+  <div class="charts">
+    <div class="cbox"><div class="ctitle">RSSI <span>dBm</span></div><div class="cwrap" id="cRssi"></div></div>
+    <div class="cbox"><div class="ctitle">SNR <span>dB</span></div><div class="cwrap" id="cSnr"></div></div>
+    <div class="cbox"><div class="ctitle">TCP <span>Mbps</span></div><div class="cwrap" id="cTcp"></div></div>
+  </div>
+
+  <div class="note" id="note"></div>
+</section>
+
+<footer class="note" style="text-align:center;margin-top:16px">
+  数据同时存在本机 localStorage 与项目 <code>3d/data/experiments.json</code>；导出 CSV 可直接贴进报告。
+</footer>
+
+<script>
+const BAND = "2.4G";
+const P0 = -38, NP = 3.0, NOISE = -92, WALL_DEFAULT = 12;
+
+const DEFAULT_ROWS = {
+  direct: [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8],
+  wall:   [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
+};
+
+const state = {
+  tab: "direct",
+  direct: [],
+  wall: [],
+  wallD1: 1.0,
+  model: true,
+  busy: false,
+  stop: false,
+  svc: false
+};
+
+/* ------------------------------------------------------------ 存储 */
+const LS = "wifi3d.experiment.v1";
+
+function rowFrom(d) {
+  return { d, rssi: null, snr: null, tcp: null, at: 0, channel: "", band: "" };
+}
+
+function seedRows(kind) {
+  if (!state[kind].length) {
+    state[kind] = DEFAULT_ROWS[kind].map(rowFrom);
+  }
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(LS);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (Array.isArray(d.direct)) state.direct = d.direct;
+    if (Array.isArray(d.wall)) state.wall = d.wall;
+    if (d.wallD1) state.wallD1 = Number(d.wallD1);
+  } catch (e) { }
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem(LS, JSON.stringify({
+      direct: state.direct, wall: state.wall, wallD1: state.wallD1
+    }));
+  } catch (e) { }
+}
+
+async function loadServer() {
+  try {
+    const r = await fetch("/api/experiment", { cache: "no-store" });
+    if (!r.ok) throw new Error("http " + r.status);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "bad");
+    const d = j.data || {};
+    // 服务器有数据就覆盖（同一条链路上更可信）
+    if (Array.isArray(d.direct) && d.direct.length) state.direct = d.direct;
+    if (Array.isArray(d.wall) && d.wall.length) state.wall = d.wall;
+    if (d.wallD1) state.wallD1 = Number(d.wallD1);
+    state.svc = true;
+  } catch (e) {
+    state.svc = false;
+  }
+  renderSvc();
+}
+
+async function saveServer() {
+  if (!state.svc) return { ok: false, error: "本机服务未连接" };
+  try {
+    const r = await fetch("/api/experiment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        direct: state.direct, wall: state.wall,
+        wallD1: state.wallD1, updatedAt: Date.now()
+      })
+    });
+    const j = await r.json();
+    return j;
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+function renderSvc() {
+  const dot = document.getElementById("svcDot");
+  const txt = document.getElementById("svcText");
+  const pill = document.getElementById("svcPill");
+  if (state.svc) {
+    dot.className = "dot ok"; txt.textContent = "本机服务已连接";
+    pill.className = "pill ok"; pill.textContent = "可自动测";
+  } else {
+    dot.className = "dot bad"; txt.textContent = "未连接服务（只能手动填）";
+    pill.className = "pill warn"; pill.textContent = "仅手动";
+  }
+  document.getElementById("btnAll").disabled = !state.svc || state.busy;
+}
+
+/* ------------------------------------------------------------ 表格 */
+function rows() { return state[state.tab]; }
+
+function renderTable() {
+  const head = document.getElementById("thead");
+  const wall = state.tab === "wall";
+  head.innerHTML =
+    "<th>" + (wall ? "墙面 → 电脑 d₂" : "路由器 → 电脑 d") + "</th>" +
+    (wall ? "<th>总距离</th>" : "") +
+    "<th>RSSI (dBm)</th><th>SNR (dB)</th><th>TCP (Mbps)</th>" +
+    "<th>信道</th><th>时间</th><th>操作</th>";
+
+  const tb = document.getElementById("tbody");
+  const list = rows().slice().sort((a, b) => a.d - b.d);
+  state[state.tab] = list;
+  tb.innerHTML = "";
+  list.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    if (r.rssi != null) tr.className = "done";
+    const total = wall ? (state.wallD1 + r.d) : null;
+    tr.innerHTML =
+      '<td><input type="number" step="0.1" min="0.1" value="' + r.d + '" data-k="d" data-i="' + i + '"> m</td>' +
+      (wall ? '<td>' + total.toFixed(2) + ' m</td>' : "") +
+      '<td><input type="number" value="' + (r.rssi == null ? "" : r.rssi) + '" data-k="rssi" data-i="' + i + '"></td>' +
+      '<td><input type="number" value="' + (r.snr == null ? "" : r.snr) + '" data-k="snr" data-i="' + i + '"></td>' +
+      '<td><input type="number" step="0.1" value="' + (r.tcp == null ? "" : r.tcp) + '" data-k="tcp" data-i="' + i + '"></td>' +
+      '<td style="color:#6f7c93;font-size:10.5px">' + (r.channel || "—") + "</td>" +
+      '<td style="color:#6f7c93;font-size:10.5px">' + (r.at ? new Date(r.at).toLocaleTimeString("zh-CN", { hour12: false }) : "—") + "</td>" +
+      '<td><button class="btn sm" data-meas="' + i + '">自动测</button> ' +
+      '<button class="btn sm ghost" data-del="' + i + '">删</button></td>';
+    tb.appendChild(tr);
+  });
+
+  tb.querySelectorAll("input").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      const i = Number(inp.dataset.i), k = inp.dataset.k;
+      const r = state[state.tab][i];
+      const v = inp.value === "" ? null : Number(inp.value);
+      r[k] = (v == null || isNaN(v)) ? null : v;
+      if (k === "d") { renderTable(); }
+      saveLocal(); drawAll();
+    });
+  });
+  tb.querySelectorAll("[data-del]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state[state.tab].splice(Number(b.dataset.del), 1);
+      renderTable(); saveLocal(); drawAll();
+    });
+  });
+  tb.querySelectorAll("[data-meas]").forEach((b) => {
+    b.addEventListener("click", () => measureOne(Number(b.dataset.meas)));
+  });
+
+  document.getElementById("d1Wrap").style.display = wall ? "" : "none";
+  document.getElementById("note").innerHTML = wall
+    ? '穿墙实验：路由器到墙 <b>d₁</b> 固定（上面填写），只改变墙面到电脑的 <b>d₂</b>。' +
+      '图上横轴是 d₂，表里同时给出总距离 d₁+d₂。<br>' +
+      '模型线：<code>RSSI = −38 − 30·log₁₀(d₁+d₂) − 12</code>（12 dB 是一次穿墙损耗），只作参考。'
+    : '直距实验：路由器与电脑之间尽量没有墙、没有家具遮挡，只改变距离。<br>' +
+      '模型线：<code>RSSI = −38 − 30·log₁₀(d)</code>，只作参考，不要当成实测。';
+}
+
+/* ------------------------------------------------------------ 图表 */
+function el(tag, attrs) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+}
+
+function makeChart(host, cfg) {
+  host.innerHTML = "";
+  const W = 340, H = 210, m = { l: 44, r: 12, t: 10, b: 30 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const xs = cfg.xDomain, ys = cfg.yDomain;
+  const sx = (v) => m.l + (v - xs[0]) / (xs[1] - xs[0] || 1) * iw;
+  const sy = (v) => m.t + ih - (v - ys[0]) / (ys[1] - ys[0] || 1) * ih;
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none",
+    style: "height:210px" });
+  const clipId = "c" + Math.random().toString(36).slice(2, 9);
+  const defs = el("defs", {});
+  const cp = el("clipPath", { id: clipId });
+  cp.appendChild(el("rect", { x: m.l, y: m.t, width: iw, height: ih }));
+  defs.appendChild(cp);
+  svg.appendChild(defs);
+
+  const g = el("g", { class: "grid" });
+  cfg.yTicks.forEach((v) => g.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: sy(v), y2: sy(v) })));
+  cfg.xTicks.forEach((v) => g.appendChild(el("line", { x1: sx(v), x2: sx(v), y1: m.t, y2: m.t + ih })));
+  svg.appendChild(g);
+
+  const ax = el("g", { class: "axis" });
+  ax.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih }));
+  ax.appendChild(el("line", { x1: m.l, x2: m.l, y1: m.t, y2: m.t + ih }));
+  cfg.yTicks.forEach((v) => {
+    const t = el("text", { x: m.l - 6, y: sy(v) + 3.5, "text-anchor": "end" });
+    t.textContent = v; ax.appendChild(t);
+  });
+  cfg.xTicks.forEach((v) => {
+    const t = el("text", { x: sx(v), y: m.t + ih + 13, "text-anchor": "middle" });
+    t.textContent = v; ax.appendChild(t);
+  });
+  const xl = el("text", { x: m.l + iw / 2, y: H - 2, "text-anchor": "middle", class: "glabel" });
+  xl.textContent = cfg.xLabel; ax.appendChild(xl);
+  const yl = el("text", { x: 11, y: m.t + ih / 2, "text-anchor": "middle", class: "glabel",
+    transform: `rotate(-90 11 ${m.t + ih / 2})` });
+  yl.textContent = cfg.yLabel; ax.appendChild(yl);
+  svg.appendChild(ax);
+
+  const data = el("g", { "clip-path": `url(#${clipId})` });
+  svg.appendChild(data);
+  const hover = [];
+  cfg.series.forEach((s) => {
+    const pts = s.pts.filter((p) => p[1] != null && !isNaN(p[1]));
+    if (!pts.length) return;
+    if (s.type === "line") {
+      let d = "";
+      pts.forEach((p, i) => { d += (i ? " L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1); });
+      data.appendChild(el("path", {
+        d, fill: "none", stroke: s.color, "stroke-width": s.width || 2,
+        "stroke-dasharray": s.dash || "", "stroke-linecap": "round", opacity: s.opacity ?? 1
+      }));
+    } else {
+      pts.forEach((p) => {
+        data.appendChild(el("circle", {
+          cx: sx(p[0]), cy: sy(p[1]), r: s.r || 4,
+          fill: s.color, stroke: "rgba(0,0,0,.4)", "stroke-width": 0.7,
+          opacity: s.opacity ?? 0.95
+        }));
+        hover.push({ x: sx(p[0]), y: sy(p[1]), p, s });
+      });
+    }
+  });
+  host.appendChild(svg);
+
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  host.appendChild(tip);
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    const py = (e.clientY - r.top) / r.height * H;
+    let best = null, bd = 22 * 22;
+    hover.forEach((h) => {
+      const d = (h.x - px) ** 2 + (h.y - py) ** 2;
+      if (d < bd) { bd = d; best = h; }
+    });
+    if (!best) { tip.style.opacity = 0; return; }
+    tip.innerHTML = `d ${best.p[0]} m<br><b>${best.p[1]}</b> ${cfg.unit}`;
+    tip.style.left = (best.x / W * 100) + "%";
+    tip.style.top = (best.y / H * 100) + "%";
+    tip.style.opacity = 1;
+  });
+  svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
+}
+
+function fitLog(points) {
+  const xs = [], ys = [];
+  points.forEach((p) => {
+    if (p[1] == null || p[0] <= 0) return;
+    xs.push(Math.log10(p[0])); ys.push(p[1]);
+  });
+  const n = xs.length;
+  if (n < 3) return null;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my);
+    sxx += (xs[i] - mx) ** 2;
+    syy += (ys[i] - my) ** 2;
+  }
+  const b = sxx ? sxy / sxx : 0;
+  return { a: my - b * mx, b, r2: sxx && syy ? (sxy * sxy) / (sxx * syy) : 0, n };
+}
+
+function drawAll() {
+  const wall = state.tab === "wall";
+  const d1 = state.wallD1;
+  const list = rows().filter((r) => r.rssi != null).slice().sort((a, b) => a.d - b.d);
+  const dmax = Math.max(
+    8, Math.ceil(Math.max(...rows().map((r) => r.d), 7)));
+  const xTicks = [];
+  for (let v = 1; v <= dmax; v++) xTicks.push(v);
+
+  const xLabel = wall ? "墙面 → 电脑 d₂ (m)" : "路由器 → 电脑 (m)";
+
+  const mk = (key, label, unit, color, yDomain, yTicks) => {
+    const pts = list.filter((r) => r[key] != null).map((r) => [r.d, r[key]]);
+    const series = [{ name: "实测", color, type: "scatter", pts, r: 4.2 }];
+    if (pts.length >= 2) {
+      series.push({ name: "实测", color, type: "line", pts, width: 1.8, opacity: 0.65 });
+    }
+    if (state.model) {
+      const mod = [];
+      for (let v = 0.4; v <= dmax; v += 0.2) {
+        let d = wall ? (d1 + v) : v;
+        d = Math.max(d, 1);
+        let rssi = P0 - 10 * NP * Math.log10(d) - (wall ? WALL_DEFAULT : 0);
+        let snr = Math.max(0, Math.min(60, rssi - NOISE));
+        let tcp = Math.max(2, Math.min(40, 2 + (snr - 5) * 0.76));
+        const val = key === "rssi" ? rssi : key === "snr" ? snr : tcp;
+        mod.push([v, val]);
+      }
+      series.push({ name: "模型", color: "#5f6b82", type: "line", pts: mod,
+        width: 1.6, dash: "5 4", opacity: 0.9 });
+    }
+    // 拟合（只对 rssi/snr 有意义）
+    const f = key !== "tcp" ? fitLog(pts) : null;
+    if (f) {
+      const line = [];
+      for (let v = 0.4; v <= dmax; v += 0.2) line.push([v, f.a + f.b * Math.log10(v)]);
+      series.push({
+        name: "拟合", color: "#ffd166", type: "line",
+        pts: line.filter((p) => p[1] != null && isFinite(p[1])),
+        width: 1.4, dash: "2 4", opacity: 0.9
+      });
+    }
+    const hostId = "c" + key.charAt(0).toUpperCase() + key.slice(1);
+    makeChart(document.getElementById(hostId), {
+      xDomain: [0, dmax], yDomain, xTicks, yTicks,
+      xLabel, yLabel: `${label} (${unit})`, unit, series
+    });
+    return f;
+  };
+
+  const fR = mk("rssi", "RSSI", "dBm", "#7ee0a3", [-100, -20],
+    [-90, -80, -70, -60, -50, -40, -30, -20]);
+  mk("snr", "SNR", "dB", "#6ea8fe", [0, 65], [0, 10, 20, 30, 40, 50, 60]);
+  mk("tcp", "TCP", "Mbps", "#ffb35c", [0, 42], [0, 10, 20, 30, 40]);
+
+  // 结论行
+  let txt = "";
+  if (list.length) {
+    txt = `<b>${list.length}</b> 个点`;
+    if (fR) txt += ` · RSSI 拟合 n = <b>${(-fR.b / 10).toFixed(2)}</b> · R² = <b>${fR.r2.toFixed(2)}</b>`;
+    const okTcp = list.filter((r) => r.tcp != null).length;
+    txt += ` · TCP 成功 <b>${okTcp}/${list.length}</b>`;
+  } else {
+    txt = "还没有数据：点「自动测」或直接填三个数。";
+  }
+  document.getElementById("note").innerHTML =
+    (state.tab === "wall"
+      ? `穿墙：d₁ = <b>${d1.toFixed(1)} m</b>（固定），横轴是 d₂。模型线按一次穿墙 12 dB 画，只作参考。`
+      : "直距：路由器与电脑之间尽量无遮挡，只改变距离。模型线只作参考。") +
+    "<br>" + txt;
+}
+
+/* ------------------------------------------------------------ 自动测量 */
+function getJSON(url, timeout) {
+  return new Promise((resolve, reject) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeout);
+    fetch(url, { cache: "no-store", signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((j) => resolve(j))
+      .catch((e) => reject(new Error(e.name === "AbortError" ? "超时" : String(e))))
+      .finally(() => clearTimeout(t));
+  });
+}
+
+async function measureOne(idx) {
+  if (state.busy) { alert("正在测量，请等它结束。"); return; }
+  if (!state.svc) { alert("本机测量服务未连接：请先双击「启动测量网站.command」。"); return; }
+  const r = state[state.tab][idx];
+  if (!r) return;
+  state.busy = true;
+  document.getElementById("btnAll").disabled = true;
+  const tr = document.querySelector(`[data-meas="${idx}"]`);
+  if (tr) { tr.textContent = "测量中…"; tr.disabled = true; }
+
+  try {
+    const w = await getJSON("/api/wifi?fresh=1", 24000);
+    if (!w.ok) throw new Error(w.error || "读取 Wi-Fi 失败");
+    if (w.band !== BAND) {
+      throw new Error(`当前 Wi-Fi 是 ${w.band === "5G" ? "5 GHz" : w.band}，`
+        + "请先在系统里切到 2.4 GHz 再测。");
+    }
+    const sp = await getJSON("/api/speed", 140000);
+    r.rssi = w.rssi > 0 ? -w.rssi : w.rssi;
+    r.snr = w.snr;
+    r.tcp = sp.ok ? Math.round(sp.down_mbps * 10) / 10 : 0;
+    r.channel = (w.channel || "").split(" ")[0];
+    r.band = w.band;
+    r.at = Date.now();
+    saveLocal();
+    renderTable(); drawAll();
+    const res = await saveServer();
+    if (!res.ok) console.warn("保存到项目失败：", res.error);
+  } catch (e) {
+    alert("测量失败：" + (e.message || e));
+  } finally {
+    state.busy = false;
+    document.getElementById("btnAll").disabled = !state.svc;
+    renderTable();
+  }
+}
+
+async function measureAll() {
+  if (state.busy) return;
+  if (!state.svc) { alert("本机测量服务未连接。"); return; }
+  state.stop = false;
+  const list = rows().slice().sort((a, b) => a.d - b.d);
+  state[state.tab] = list;
+  const todo = list.map((r, i) => i).filter((i) => {
+    const r = list[i];
+    return r.rssi == null;
+  });
+  if (!todo.length) { alert("这一组都测完了。要重测请先清空对应数值。"); return; }
+
+  const prog = document.getElementById("prog");
+  const bar = prog.querySelector("i");
+  const pt = document.getElementById("pgtext");
+  prog.classList.add("on"); pt.classList.add("on");
+
+  state.busy = true;
+  document.getElementById("btnAll").disabled = true;
+  document.getElementById("btnStop").disabled = false;
+
+  for (let k = 0; k < todo.length; k++) {
+    if (state.stop) break;
+    const idx = todo[k];
+    const r = state[state.tab][idx];
+    const pct = (k / todo.length * 100).toFixed(1);
+    bar.style.width = pct + "%";
+    pt.textContent = `正在测第 ${k + 1}/${todo.length} 个：d = ${r.d} m（每个约 25–45 秒）`;
+    try {
+      const w = await getJSON("/api/wifi?fresh=1", 24000);
+      if (!w.ok) throw new Error(w.error || "读取 Wi-Fi 失败");
+      if (w.band !== BAND) throw new Error("当前不是 2.4 GHz，已停止。请切到 2.4 GHz 重来。");
+      const sp = await getJSON("/api/speed", 140000);
+      r.rssi = w.rssi > 0 ? -w.rssi : w.rssi;
+      r.snr = w.snr;
+      r.tcp = sp.ok ? Math.round(sp.down_mbps * 10) / 10 : 0;
+      r.channel = (w.channel || "").split(" ")[0];
+      r.band = w.band;
+      r.at = Date.now();
+      saveLocal(); renderTable(); drawAll();
+      await saveServer();
+    } catch (e) {
+      pt.textContent = "中断：" + (e.message || e);
+      break;
+    }
+    await new Promise((res) => setTimeout(res, 800));
+  }
+  bar.style.width = "100%";
+  setTimeout(() => { prog.classList.remove("on"); pt.classList.remove("on"); }, 1200);
+
+  state.busy = false;
+  document.getElementById("btnAll").disabled = !state.svc;
+  document.getElementById("btnStop").disabled = true;
+  renderTable(); drawAll();
+}
+
+/* ------------------------------------------------------------ CSV */
+function exportCsv() {
+  const wall = state.tab === "wall";
+  const head = wall
+    ? "kind,d1_m,d2_m,total_m,rssi,snr,tcp,channel,at\n"
+    : "kind,distance_m,rssi,snr,tcp,channel,at\n";
+  const list = rows().slice().sort((a, b) => a.d - b.d);
+  const body = list.map((r) => wall
+    ? ["wall", state.wallD1.toFixed(1), r.d.toFixed(1),
+       (state.wallD1 + r.d).toFixed(2),
+       r.rssi ?? "", r.snr ?? "", r.tcp ?? "", r.channel || "", r.at || ""].join(",")
+    : ["direct", r.d.toFixed(1), r.rssi ?? "", r.snr ?? "", r.tcp ?? "",
+       r.channel || "", r.at || ""].join(",")
+  ).join("\n");
+  const blob = new Blob(["\ufeff" + head + body + "\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `room1027_${state.tab}_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function importCsv(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const wall = state.tab === "wall";
+    const out = [];
+    String(rd.result).split(/\r?\n/).forEach((line, i) => {
+      const s = line.trim();
+      if (!s || s.startsWith("#")) return;
+      const c = s.split(",").map((x) => x.trim());
+      if (i === 0 && isNaN(parseFloat(c[1] ?? ""))) return;   // 表头
+      let d, rssi, snr, tcp, ch;
+      if (wall) {
+        if (c[0] === "wall") { d = parseFloat(c[2]); rssi = parseFloat(c[4]); snr = parseFloat(c[5]); tcp = parseFloat(c[6]); ch = c[7]; }
+        else { d = parseFloat(c[0]); rssi = parseFloat(c[1]); snr = parseFloat(c[2]); tcp = parseFloat(c[3]); ch = c[4]; }
+      } else {
+        if (c[0] === "direct") { d = parseFloat(c[1]); rssi = parseFloat(c[2]); snr = parseFloat(c[3]); tcp = parseFloat(c[4]); ch = c[5]; }
+        else { d = parseFloat(c[0]); rssi = parseFloat(c[1]); snr = parseFloat(c[2]); tcp = parseFloat(c[3]); ch = c[4]; }
+      }
+      if (!isFinite(d)) return;
+      out.push({
+        d, rssi: isFinite(rssi) ? rssi : null,
+        snr: isFinite(snr) ? snr : null,
+        tcp: isFinite(tcp) ? tcp : null,
+        channel: ch || "", at: Date.now()
+      });
+    });
+    if (!out.length) { alert("没读到有效数据。格式：距离,rssi,snr,tcp"); return; }
+    state[state.tab] = out;
+    renderTable(); drawAll(); saveLocal(); saveServer();
+  };
+  rd.readAsText(file);
+}
+
+/* ------------------------------------------------------------ 初始化 */
+(function init() {
+  loadLocal();
+  seedRows("direct"); seedRows("wall");
+
+  document.querySelectorAll(".tab").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      state.tab = b.dataset.tab;
+      renderTable(); drawAll();
+    });
+  });
+
+  document.getElementById("wallD1").value = state.wallD1.toFixed(1);
+  document.getElementById("wallD1").addEventListener("change", (e) => {
+    state.wallD1 = Number(e.target.value) || 1;
+    saveLocal(); renderTable(); drawAll(); saveServer();
+  });
+
+  document.getElementById("btnAll").addEventListener("click", measureAll);
+  document.getElementById("btnStop").addEventListener("click", () => {
+    state.stop = true;
+    document.getElementById("pgtext").textContent = "正在停止…（当前这一点测完就停）";
+  });
+  document.getElementById("btnAdd").addEventListener("click", () => {
+    const list = rows();
+    const maxD = list.length ? Math.max(...list.map((r) => r.d)) : 1;
+    list.push(rowFrom(Math.round((maxD + 1) * 10) / 10));
+    renderTable(); drawAll(); saveLocal();
+  });
+  document.getElementById("btnModel").addEventListener("click", (e) => {
+    state.model = !state.model;
+    e.target.textContent = "模型曲线：" + (state.model ? "开" : "关");
+    drawAll();
+  });
+  document.getElementById("btnSave").addEventListener("click", async () => {
+    const r = await saveServer();
+    alert(r.ok ? "已保存到 3d/data/experiments.json" : "保存失败：" + (r.error || "本机服务未连接"));
+  });
+  document.getElementById("btnCsv").addEventListener("click", exportCsv);
+  document.getElementById("fileCsv").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importCsv(f);
+  });
+  document.getElementById("btnClear").addEventListener("click", () => {
+    if (!confirm("清空这一组的所有数值？（距离行保留）")) return;
+    state[state.tab] = rows().map((r) => rowFrom(r.d));
+    renderTable(); drawAll(); saveLocal(); saveServer();
+  });
+
+  renderTable();
+  drawAll();
+  loadServer().then(() => { renderTable(); drawAll(); });
+})();
+</script>
+</body>
+</html>
